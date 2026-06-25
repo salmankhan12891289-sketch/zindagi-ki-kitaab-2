@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zindagi Ki Kitaab — Woh Awaaz Jo Tum Jaante Ho</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --abyss:    #030304;
+  --abyss2:   #060608;
+  --glass:    rgba(255,255,255,.035);
+  --glass-br: rgba(255,255,255,.09);
+  --signal:   #7ee3c9;
+  --signal2:  #a8f0dc;
+  --warn:     #ff6b4a;
+  --gold:     #d9b06a;
+  --ash:      #e9e6e1;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--abyss); color:var(--ash); font-family:'EB Garamond',serif;
+  overflow-x:hidden; cursor:default;
+}
+::selection{ background:var(--signal); color:var(--abyss); }
+.mono{ font-family:'Space Mono',monospace; }
+
+/* scanline + grain overlay across whole site */
+body::before{
+  content:''; position:fixed; inset:0; z-index:997; pointer-events:none;
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,.012) 0px, transparent 1px, transparent 2px);
+  opacity:.5;
+}
+body::after{
+  content:''; position:fixed; inset:0; z-index:998; pointer-events:none; opacity:.04; mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E");
+}
+
+/* cursor-follow signal glow */
+.glow{
+  position:fixed; width:520px; height:520px; border-radius:50%; pointer-events:none; z-index:1;
+  background:radial-gradient(circle, rgba(126,227,201,.06) 0%, transparent 70%);
+  transform:translate(-50%,-50%); left:50%; top:30%;
+  transition:left .5s cubic-bezier(.16,1,.3,1), top .5s cubic-bezier(.16,1,.3,1);
+}
+
+/* ════ HERO — THE CONFESSION TERMINAL ════ */
+.hero{
+  min-height:100vh; position:relative; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; padding:90px 20px 60px; overflow:hidden;
+}
+.hero-grid{
+  position:absolute; inset:0; opacity:.25;
+  background-image:
+    linear-gradient(rgba(126,227,201,.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(126,227,201,.06) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 60% 50% at 50% 30%, black 0%, transparent 75%);
+}
+
+.status-row{ display:flex; align-items:center; gap:10px; margin-bottom:34px; position:relative; z-index:3; }
+.status-dot{ width:7px; height:7px; border-radius:50%; background:var(--signal); box-shadow:0 0 10px var(--signal); animation:pulse 2s ease-in-out infinite; }
+@keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.4;} }
+.status-txt{ font-family:'Space Mono',monospace; font-size:10.5px; letter-spacing:2.5px; color:rgba(126,227,201,.7); text-transform:uppercase; }
+
+.hero-title{
+  position:relative; z-index:3; text-align:center;
+  font-family:'Cormorant Garamond',serif; font-weight:700;
+  font-size:clamp(42px,9vw,104px); line-height:.96; letter-spacing:-1px;
+  color:var(--ash); max-width:920px;
+  text-shadow:0 0 90px rgba(126,227,201,.12);
+}
+.hero-title em{ font-style:italic; color:rgba(233,230,225,.4); font-weight:400; }
+
+/* ───── THE TERMINAL: live typing confession ───── */
+.terminal{
+  position:relative; z-index:3; width:100%; max-width:600px; margin:48px auto 0;
+  background: var(--glass);
+  border:1px solid var(--glass-br);
+  border-radius:10px;
+  backdrop-filter: blur(20px);
+  box-shadow:0 40px 100px rgba(0,0,0,.6);
+  overflow:hidden;
+}
+.terminal-bar{
+  display:flex; align-items:center; gap:8px; padding:13px 16px;
+  border-bottom:1px solid var(--glass-br); background:rgba(255,255,255,.02);
+}
+.t-dot{ width:9px; height:9px; border-radius:50%; }
+.t-dot.r{ background:#ff5f57; } .t-dot.y{ background:#febc2e; } .t-dot.g{ background:#28c840; }
+.terminal-label{ font-family:'Space Mono',monospace; font-size:10px; color:rgba(233,230,225,.35); letter-spacing:1px; margin-left:6px; }
+.terminal-body{ padding:26px 24px; min-height:130px; }
+.terminal-line{ font-family:'Space Mono',monospace; font-size:14.5px; line-height:2; color:rgba(233,230,225,.85); }
+.terminal-prompt{ color: var(--signal); margin-right:8px; }
+.cursor-blink{ display:inline-block; width:8px; height:16px; background:var(--signal); vertical-align:middle; margin-left:2px; animation:blink 1s step-end infinite; }
+@keyframes blink{ 50%{ opacity:0; } }
+.terminal-reveal{
+  margin-top:18px; padding-top:18px; border-top:1px dashed var(--glass-br);
+  font-family:'Cormorant Garamond',serif; font-style:italic; font-size:17px;
+  color:rgba(233,230,225,.6); line-height:1.7; opacity:0; transform:translateY(6px);
+  transition:opacity .6s ease, transform .6s ease;
+}
+.terminal-reveal.show{ opacity:1; transform:none; }
+.terminal-reveal strong{ color:var(--signal2); font-weight:600; font-style:normal; }
+
+.hero-cta-wrap{ position:relative; z-index:3; display:flex; flex-direction:column; align-items:center; gap:16px; margin-top:44px; }
+.cta-glass{
+  position:relative; display:inline-flex; align-items:center; gap:11px;
+  background: linear-gradient(135deg, rgba(126,227,201,.18), rgba(126,227,201,.06));
+  border:1px solid rgba(126,227,201,.4);
+  color:var(--signal2);
+  font-family:'Space Mono',monospace; font-size:12px; font-weight:700; letter-spacing:2.5px; text-transform:uppercase;
+  padding:18px 40px; cursor:pointer; text-decoration:none; border-radius:2px;
+  backdrop-filter:blur(10px);
+  transition: transform .3s cubic-bezier(.16,1,.3,1), box-shadow .3s, background .3s;
+}
+.cta-glass:hover{ transform:translateY(-3px); box-shadow:0 16px 50px rgba(126,227,201,.25); background:linear-gradient(135deg, rgba(126,227,201,.26), rgba(126,227,201,.1)); }
+.price-row{ font-family:'EB Garamond',serif; font-style:italic; font-size:14.5px; color:rgba(233,230,225,.4); }
+.price-row strong{ color:var(--gold); font-style:normal; font-weight:600; font-size:18px; }
+.price-row s{ opacity:.5; }
+
+/* ════ THE SIX SIGNALS ════ */
+.signals-section{ background:var(--abyss2); padding:120px 20px 100px; position:relative; }
+.sec-head{ text-align:center; max-width:640px; margin:0 auto 64px; position:relative; z-index:1; }
+.sec-eyebrow{ font-family:'Space Mono',monospace; font-size:10.5px; letter-spacing:3px; color:rgba(126,227,201,.6); text-transform:uppercase; display:block; margin-bottom:18px; }
+.sec-title{ font-family:'Cormorant Garamond',serif; font-weight:700; font-size:clamp(28px,5.5vw,48px); color:var(--ash); line-height:1.15; }
+.sec-title em{ font-style:italic; color:var(--signal2); }
+
+.signals-grid{ max-width:980px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:1px; background:var(--glass-br); border:1px solid var(--glass-br); }
+.signal-card{
+  background:var(--abyss2); padding:34px 28px; position:relative; overflow:hidden;
+  transition: background .35s;
+}
+.signal-card:hover{ background:rgba(126,227,201,.025); }
+.signal-card::before{
+  content:''; position:absolute; top:0; left:0; right:0; height:2px;
+  background:linear-gradient(90deg, var(--signal), transparent);
+  transform:scaleX(0); transform-origin:left; transition:transform .4s;
+}
+.signal-card:hover::before{ transform:scaleX(1); }
+.signal-freq{ font-family:'Space Mono',monospace; font-size:10px; color:rgba(126,227,201,.45); letter-spacing:1.5px; margin-bottom:14px; display:block; }
+.signal-glyph{ font-size:26px; margin-bottom:14px; opacity:.9; }
+.signal-name{ font-family:'Cormorant Garamond',serif; font-weight:600; font-size:19px; color:var(--ash); display:block; margin-bottom:10px; }
+.signal-text{ font-family:'EB Garamond',serif; font-size:15px; color:rgba(233,230,225,.45); line-height:1.7; }
+
+/* ════ THE LEDGER OF FIFTEEN ════ */
+.ledger-section{ background:var(--abyss); padding:120px 20px; }
+.ledger-grid{ max-width:780px; margin:60px auto 0; display:flex; flex-direction:column; }
+.ledger-row{
+  display:grid; grid-template-columns:54px 1fr auto; align-items:center; gap:20px;
+  padding:18px 14px; border-bottom:1px solid var(--glass-br);
+  transition: background .25s, padding-left .25s;
+}
+.ledger-row:hover{ background:rgba(126,227,201,.03); padding-left:22px; }
+.ledger-id{ font-family:'Space Mono',monospace; font-size:11px; color:rgba(126,227,201,.4); }
+.ledger-title{ font-family:'Cormorant Garamond',serif; font-weight:600; font-size:17.5px; color:var(--ash); display:block; }
+.ledger-sub{ font-family:'EB Garamond',serif; font-style:italic; font-size:12.5px; color:rgba(233,230,225,.3); margin-top:2px; display:block; }
+.ledger-status{ font-family:'Space Mono',monospace; font-size:9px; letter-spacing:1px; color:rgba(126,227,201,.5); text-transform:uppercase; white-space:nowrap; }
+
+/* ════ TRANSMISSIONS — testimonials as intercepted signals ════ */
+.transmissions-section{ background:var(--abyss2); padding:110px 20px; }
+.transmissions-grid{ max-width:940px; margin:56px auto 0; display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:20px; }
+.transmission{
+  background:var(--glass); border:1px solid var(--glass-br); border-radius:8px;
+  padding:26px 24px; position:relative; backdrop-filter:blur(10px);
+}
+.transmission-head{ display:flex; align-items:center; gap:8px; margin-bottom:16px; }
+.transmission-dot{ width:6px; height:6px; border-radius:50%; background:var(--signal); }
+.transmission-id{ font-family:'Space Mono',monospace; font-size:9px; color:rgba(126,227,201,.5); letter-spacing:1.5px; }
+.transmission-text{ font-family:'Cormorant Garamond',serif; font-style:italic; font-size:17px; color:rgba(233,230,225,.8); line-height:1.6; margin-bottom:16px; }
+.transmission-src{ font-family:'Space Mono',monospace; font-size:9.5px; color:rgba(233,230,225,.3); letter-spacing:1px; text-transform:uppercase; }
+
+/* ════ OFFER ════ */
+.offer-section{ background:var(--abyss); padding:130px 20px; text-align:center; position:relative; overflow:hidden; }
+.offer-section::before{ content:''; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:700px; height:500px; background:radial-gradient(ellipse, rgba(126,227,201,.08) 0%, transparent 70%); }
+.offer-card{
+  position:relative; z-index:1; max-width:480px; margin:50px auto 0;
+  background: var(--glass); border:1px solid rgba(126,227,201,.25); border-radius:10px;
+  backdrop-filter:blur(20px); padding:48px 38px;
+}
+.offer-tag-badge{ font-family:'Space Mono',monospace; font-size:10px; letter-spacing:2.5px; text-transform:uppercase; color:var(--signal2); border:1px solid rgba(126,227,201,.4); padding:6px 16px; display:inline-block; margin-bottom:28px; border-radius:2px; }
+.offer-title{ font-family:'Cormorant Garamond',serif; font-weight:700; font-size:27px; color:var(--ash); margin-bottom:6px; }
+.offer-sub{ font-family:'EB Garamond',serif; font-style:italic; font-size:13.5px; color:rgba(233,230,225,.35); margin-bottom:32px; }
+.offer-price{ display:flex; align-items:baseline; justify-content:center; gap:12px; margin-bottom:6px; }
+.offer-cur{ font-family:'Cormorant Garamond',serif; font-size:24px; color:var(--gold); }
+.offer-num{ font-family:'Cormorant Garamond',serif; font-weight:700; font-size:74px; color:var(--gold); line-height:1; }
+.offer-old{ font-family:'EB Garamond',serif; font-size:14px; color:rgba(233,230,225,.3); text-decoration:line-through; display:block; margin-bottom:30px; }
+.offer-list{ text-align:left; display:grid; gap:13px; margin:26px 0; }
+.offer-list li{ list-style:none; display:flex; gap:12px; font-family:'EB Garamond',serif; font-size:15px; color:rgba(233,230,225,.7); }
+.offer-list li::before{ content:'▸'; color:var(--signal); font-size:12px; margin-top:2px; }
+.offer-div{ height:1px; background:linear-gradient(90deg,transparent,rgba(126,227,201,.3),transparent); margin:28px 0; }
+
+/* ════ FINAL ════ */
+.final-section{ background:var(--abyss2); padding:140px 20px; text-align:center; position:relative; }
+.final-line{ font-family:'Cormorant Garamond',serif; font-style:italic; font-weight:500; font-size:clamp(24px,5.2vw,42px); color:rgba(233,230,225,.88); max-width:620px; margin:0 auto 40px; line-height:1.4; }
+.final-line strong{ color:var(--signal2); font-weight:600; font-style:normal; }
+
+footer{ background:rgba(0,0,0,.6); border-top:1px solid var(--glass-br); padding:34px 20px; text-align:center; }
+.footer-mark{ font-family:'Cormorant Garamond',serif; font-style:italic; font-size:18px; color:rgba(126,227,201,.5); margin-bottom:6px; }
+.footer-sub{ font-family:'Space Mono',monospace; font-size:9px; letter-spacing:2px; color:rgba(233,230,225,.18); text-transform:uppercase; }
+
+/* sticky bottom */
+.sticky-bar{
+  position:fixed; bottom:0; left:0; right:0; z-index:950;
+  background:rgba(3,3,4,.94); backdrop-filter:blur(20px);
+  border-top:1px solid rgba(126,227,201,.2);
+  padding:14px 20px; display:flex; align-items:center; justify-content:space-between; gap:14px;
+  transform:translateY(100%); transition:transform .4s cubic-bezier(.16,1,.3,1);
+}
+.sticky-bar.show{ transform:translateY(0); }
+.sticky-txt{ font-family:'EB Garamond',serif; font-style:italic; font-size:14.5px; color:rgba(233,230,225,.7); }
+.sticky-txt strong{ color:var(--gold); font-style:normal; font-weight:600; font-size:17px; }
+.sticky-txt s{ opacity:.5; font-size:12px; }
+.sticky-btn{
+  flex-shrink:0; display:inline-flex; align-items:center; gap:8px;
+  background:linear-gradient(135deg, rgba(126,227,201,.22), rgba(126,227,201,.08));
+  border:1px solid rgba(126,227,201,.5); color:var(--signal2);
+  font-family:'Space Mono',monospace; font-size:10.5px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase;
+  padding:12px 22px; cursor:pointer; text-decoration:none; white-space:nowrap; border-radius:2px;
+  transition:transform .25s, box-shadow .25s;
+}
+.sticky-btn:hover{ transform:translateY(-2px); box-shadow:0 8px 26px rgba(126,227,201,.25); }
+@media(max-width:480px){ .sticky-txt{ font-size:12.5px; } .sticky-txt strong{ font-size:15px; } }
+
+.rv{ opacity:0; transform:translateY(26px); transition:opacity .9s ease, transform .9s ease; }
+.rv.in{ opacity:1; transform:none; }
+
+@media(max-width:640px){
+  .ledger-row{ grid-template-columns:38px 1fr; }
+  .ledger-status{ display:none; }
+  .offer-num{ font-size:56px; }
+  .terminal-body{ padding:20px 18px; min-height:110px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Meta Pixel Code -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1686600325993563');
+fbq('track', 'PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=1686600325993563&ev=PageView&noscript=1"
+/></noscript>
+<!-- End Meta Pixel Code -->
+
+<div class="glow" id="glow"></div>
+
+<!-- ═══════════ HERO ═══════════ -->
+<section class="hero">
+  <div class="hero-grid"></div>
+
+  <div class="status-row">
+    <span class="status-dot"></span>
+    <span class="status-txt mono">Signal Detected · 3:07 AM</span>
+  </div>
+
+  <h1 class="hero-title">Zindagi Ki Kitaab<br><em>woh awaaz jo tum jaante ho</em></h1>
+
+  <!-- CONFESSION TERMINAL -->
+  <div class="terminal">
+    <div class="terminal-bar">
+      <span class="t-dot r"></span><span class="t-dot y"></span><span class="t-dot g"></span>
+      <span class="terminal-label mono">internal_monologue.exe</span>
+    </div>
+    <div class="terminal-body">
+      <div class="terminal-line">
+        <span class="terminal-prompt">&gt;</span><span id="typedText"></span><span class="cursor-blink"></span>
+      </div>
+      <div class="terminal-reveal" id="terminalReveal">
+        Ye awaaz — <strong>tum akele nahi sunte.</strong> Har insaan ke andar yahi chalta hai. Is kitaab mein — 15 chapters hain — har ek isi awaaz ka jawab.
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-cta-wrap">
+    <a href="https://superprofile.bio/vp/zindagi-ki-kitaab-—-15-mushkilaat-ka-jawab-337" target="_blank" onclick="fbq('track', 'InitiateCheckout', {value: 269, currency: 'INR', content_name: 'Zindagi Ki Kitaab'});" class="cta-glass">
+      Decode Karo →
+    </a>
+    <div class="price-row">Sirf <strong>₹269</strong> <s>₹499</s> — Launch Price, Sirf Aaj</div>
+  </div>
+</section>
+
+<!-- ═══════════ SIX SIGNALS ═══════════ -->
+<section class="signals-section">
+  <div class="sec-head rv">
+    <span class="sec-eyebrow mono">Frequency Scan · 01</span>
+    <h2 class="sec-title">Chhe signals. <em>Ek hi source.</em></h2>
+  </div>
+
+  <div class="signals-grid">
+    <div class="signal-card rv">
+      <span class="signal-freq mono">FREQ · 610 CE</span>
+      <div class="signal-glyph">☪️</div>
+      <span class="signal-name">Al-Quran</span>
+      <p class="signal-text">Tawakkul, Sabr, Rizq — jab raat ko ghutan hoti hai, ye seedha andar tak pahunchta hai.</p>
+    </div>
+    <div class="signal-card rv">
+      <span class="signal-freq mono">FREQ · 400 BCE</span>
+      <div class="signal-glyph">🕉️</div>
+      <span class="signal-name">Bhagavad Gita</span>
+      <p class="signal-text">Arjun jo maidan mein girra tha — uski kahani har uss insaan ki hai jo aaj subah darr raha hai.</p>
+    </div>
+    <div class="signal-card rv">
+      <span class="signal-freq mono">FREQ · 1ST CENTURY</span>
+      <div class="signal-glyph">✝️</div>
+      <span class="signal-name">The Bible</span>
+      <p class="signal-text">Grace, forgiveness, present moment — woh dard jo apno ne diya, uska raasta yahan hai.</p>
+    </div>
+    <div class="signal-card rv">
+      <span class="signal-freq mono">FREQ · 500 BCE</span>
+      <div class="signal-glyph">☸️</div>
+      <span class="signal-name">Buddhism</span>
+      <p class="signal-text">Anicca — jo aaya hai, jaayega bhi. Overthinking, grief, maut ke darr ka naya nazariya.</p>
+    </div>
+    <div class="signal-card rv">
+      <span class="signal-freq mono">FREQ · 300 BCE</span>
+      <div class="signal-glyph">⚱️</div>
+      <span class="signal-name">Stoicism</span>
+      <p class="signal-text">Marcus Aurelius — ek empire chalata tha, roz khud se yahi baat karta tha. Tum bhi kar sakte ho.</p>
+    </div>
+    <div class="signal-card rv">
+      <span class="signal-freq mono">FREQ · 2024 CE</span>
+      <div class="signal-glyph">🧠</div>
+      <span class="signal-name">Modern Psychology</span>
+      <p class="signal-text">CBT, neuroscience, attachment theory — wahi purani wisdom, naye proof ke saath.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ LEDGER OF FIFTEEN ═══════════ -->
+<section class="ledger-section">
+  <div class="sec-head rv">
+    <span class="sec-eyebrow mono">Decode Log · 02</span>
+    <h2 class="sec-title">15 signals. <em>15 jawab.</em></h2>
+  </div>
+
+  <div class="ledger-grid">
+    <div class="ledger-row rv"><span class="ledger-id mono">01</span><div><span class="ledger-title">Anxiety &amp; Fear</span><span class="ledger-sub">Raat ke 3 baje ki kahani</span></div><span class="ledger-status mono">decoded</span></div>
+    <div class="ledger-row rv"><span class="ledger-id mono">02</span><div><span class="ledger-title">Depression &amp; Hopelessness</span><span class="ledger-sub">Jab andar se kuch mar jaata hai</span></div><span class="ledger-status mono">decoded</span></div>
+    <div class="ledger-row rv"><span class="ledger-id mono">03</span><div><span class="ledger-title">Loneliness</span><span class="ledger-sub">Bhare kamre mein akela</span></div><span class="ledger-status mono">decoded</span></div>
+    <div class="ledger-row rv"><span class="ledger-id mono">04</span><div><span class="ledger-title">Relationship Pain</span><span class="ledger-sub">Jis se pyar — wahi dard deta hai</span></div><span class="ledger-status mono">decoded</span></div>
+    <div class="ledger-row rv"><span class="ledger-id mono">05</span><div><span class="ledger-title">Financial Stress</span><span class="ledger-sub">Paise ka darr jo dikhta nahi</span></div><span class="ledger-status mono">decoded</span></div>
+    <div class="ledger-row rv"><span class="ledger-id mono">06</span><div><span class="ledger-title">Self-Doubt</span><span class="ledger-sub">"Main kaafi nahi" — sabse bada jhooth</span></div><span class="ledger-status mono">decoded</span></div>
+    <div class="ledger-row rv"><span class="ledger-id mono">07</span><div><span class="ledger-title">Anger &amp; Emotions</span><span class="ledger-sub">Woh aag jo andar jalti hai</span></div><span class="ledger-status mono">decoded</span></div>
+    <div class="ledger-row rv"><span class="ledger-id mono">08</span><div><span class="ledger-title">Purpose &amp; Meaning</span><span class="ledger-sub">Zindagi kyun jee rahe hain</span></div><span class="ledger-status mono">decoded</span></div>
+    <div class="ledger-row rv"><span class="ledger-id mono">09</span><div><span class="ledger-title">Grief &amp; Loss</span><span class="ledger-sub">Woh jo chale gaye</span></div><span class="ledger-status mono">decoded</span></div>
+    <div class="ledger-row rv"><span class="ledger-id mono">10</span><div><span class="ledger-title">Failure &amp; Rejection</span><span class="ledger-sub">Gire — phir kya hota hai</span></div><span class="ledger-status mono">decoded</span></div>
+    <div class="ledger-row rv"><span class="ledger-id mono">11</span><div><span class="ledger-title">Toxic People</span><span class="ledger-sub">Zehr jo apna lagta hai</span></div><span class="ledger-status mono">decoded</span></div>
+    <div class="ledger-row rv"><span class="ledger-id mono">12</span><div><span class="ledger-title">Addiction &amp; Habits</span><span class="ledger-sub">Zanjeer jo dikhti nahi</span></div><span class="ledger-status mono">decoded</span></div>
+    <div class="ledger-row rv"><span class="ledger-id mono">13</span><div><span class="ledger-title">Overthinking</span><span class="ledger-sub">Dimag ka shor jo raat ko badhta hai</span></div><span class="ledger-status mono">decoded</span></div>
+    <div class="ledger-row rv"><span class="ledger-id mono">14</span><div><span class="ledger-title">Family &amp; Parenting</span><span class="ledger-sub">Ghar ka bojh, rishton ki uljhan</span></div><span class="ledger-status mono">decoded</span></div>
+    <div class="ledger-row rv"><span class="ledger-id mono">15</span><div><span class="ledger-title">Fear of Death</span><span class="ledger-sub">Sabse bada sawaal</span></div><span class="ledger-status mono">decoded</span></div>
+  </div>
+</section>
+
+<!-- ═══════════ TRANSMISSIONS ═══════════ -->
+<section class="transmissions-section">
+  <div class="sec-head rv">
+    <span class="sec-eyebrow mono">Intercepted · 03</span>
+    <h2 class="sec-title">Jinhone decode kiya — <em>unhone bheja ye</em></h2>
+  </div>
+  <div class="transmissions-grid">
+    <div class="transmission rv">
+      <div class="transmission-head"><span class="transmission-dot"></span><span class="transmission-id mono">SIGNAL_001</span></div>
+      <p class="transmission-text">"Anxiety chapter padh ke laga koi mere baare mein likh raha tha. Pehli baar feel hua koi samjha."</p>
+      <span class="transmission-src mono">Aisha · Delhi</span>
+    </div>
+    <div class="transmission rv">
+      <div class="transmission-head"><span class="transmission-dot"></span><span class="transmission-id mono">SIGNAL_002</span></div>
+      <p class="transmission-text">"Main Muslim hun — phir bhi Gita aur Buddhism ne mujhe itna sikhaya. Koi bhi cheez forced nahi lagi."</p>
+      <span class="transmission-src mono">Zaid · Mumbai</span>
+    </div>
+    <div class="transmission rv">
+      <div class="transmission-head"><span class="transmission-dot"></span><span class="transmission-id mono">SIGNAL_003</span></div>
+      <p class="transmission-text">"Ek line ne kuch andar se badal diya: 'Tumhara worth tumhare wallet mein nahi.'"</p>
+      <span class="transmission-src mono">Rohit · Pune</span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ OFFER ═══════════ -->
+<section class="offer-section" id="offer">
+  <span class="sec-eyebrow mono rv" style="display:block;">Final Transmission · 04</span>
+  <h2 class="sec-title rv">Ek chai ki kimat. <em>Poora decode.</em></h2>
+
+  <div class="offer-card rv">
+    <span class="offer-tag-badge mono">Sirf Aaj · Launch</span>
+    <p class="offer-title">Zindagi Ki Kitaab</p>
+    <p class="offer-sub">Complete · 15 Chapters · Instant Access</p>
+    <div class="offer-price">
+      <span class="offer-cur">₹</span>
+      <span class="offer-num">269</span>
+    </div>
+    <span class="offer-old">Regular Price ₹499</span>
+
+    <ul class="offer-list">
+      <li>15 complete chapters — 15 zindagi ki mushkilaat ka jawab</li>
+      <li>Chhe riwayatein — Quran, Gita, Bible, Buddhism, Stoicism, Psychology</li>
+      <li>Hand-drawn illustrations — har chapter mein</li>
+      <li>Practical action plans — aaj se apply karne layak</li>
+      <li>Mobile-friendly — kisi bhi device pe padho</li>
+      <li>Lifetime access — ek baar khareedo, hamesha ke liye</li>
+    </ul>
+
+    <div class="offer-div"></div>
+    <a href="https://superprofile.bio/vp/zindagi-ki-kitaab-—-15-mushkilaat-ka-jawab-337" target="_blank" onclick="fbq('track', 'InitiateCheckout', {value: 269, currency: 'INR', content_name: 'Zindagi Ki Kitaab'});" class="cta-glass" style="width:100%;justify-content:center;">Abhi Khareedein · ₹269</a>
+  </div>
+</section>
+
+<!-- ═══════════ FINAL ═══════════ -->
+<section class="final-section">
+  <p class="final-line rv">Woh awaaz jo raat ko sunaai deti hai —<br>is kitaab mein <strong>jawab hai uska.</strong></p>
+  <a href="https://superprofile.bio/vp/zindagi-ki-kitaab-—-15-mushkilaat-ka-jawab-337" target="_blank" onclick="fbq('track', 'InitiateCheckout', {value: 269, currency: 'INR', content_name: 'Zindagi Ki Kitaab'});" class="cta-glass rv">Decode Karo →</a>
+</section>
+
+<!-- ═══════════ STICKY ═══════════ -->
+<div class="sticky-bar" id="stickyBar">
+  <span class="sticky-txt"><strong>₹269</strong> <s>₹499</s> — 15 Chapters, 6 Riwayatein</span>
+  <a href="https://superprofile.bio/vp/zindagi-ki-kitaab-—-15-mushkilaat-ka-jawab-337" target="_blank" onclick="fbq('track', 'InitiateCheckout', {value: 269, currency: 'INR', content_name: 'Zindagi Ki Kitaab'});" class="sticky-btn">Decode Karo →</a>
+</div>
+
+<footer>
+  <p class="footer-mark">Zindagi Ki Kitaab</p>
+  <p class="footer-sub mono">Quran · Gita · Bible · Buddhism · Stoicism · Psychology</p>
+</footer>
+
+<script>
+/* ambient glow follow */
+const glow = document.getElementById('glow');
+document.addEventListener('mousemove', e=>{
+  glow.style.left = e.clientX + 'px';
+  glow.style.top = e.clientY + 'px';
+});
+
+/* typing terminal effect — cycles through inner monologue lines */
+const lines = [
+  "kya main kaafi hun...",
+  "sab theek lag rahe hain, main kyun nahi...",
+  "kal phir wahi din hoga...",
+  "kisi ko bataun bhi to kya...",
+  "shayad sirf main hi aisa sochta hun..."
+];
+let lineIdx = 0, charIdx = 0, deleting = false;
+const typedEl = document.getElementById('typedText');
+const revealEl = document.getElementById('terminalReveal');
+let cyclesDone = 0;
+
+function typeLoop(){
+  const current = lines[lineIdx];
+  if(!deleting){
+    typedEl.textContent = current.slice(0, charIdx+1);
+    charIdx++;
+    if(charIdx === current.length){
+      deleting = true;
+      cyclesDone++;
+      if(cyclesDone >= 3){
+        setTimeout(()=> revealEl.classList.add('show'), 600);
+      }
+      setTimeout(typeLoop, 1400);
+      return;
+    }
+  } else {
+    typedEl.textContent = current.slice(0, charIdx-1);
+    charIdx--;
+    if(charIdx === 0){
+      deleting = false;
+      lineIdx = (lineIdx+1) % lines.length;
+    }
+  }
+  setTimeout(typeLoop, deleting ? 28 : 55);
+}
+typeLoop();
+
+/* scroll reveal */
+const els = document.querySelectorAll('.rv');
+const ro = new IntersectionObserver((entries)=>{
+  entries.forEach((e,i)=>{
+    if(e.isIntersecting){ setTimeout(()=>e.target.classList.add('in'), i*40); ro.unobserve(e.target); }
+  });
+}, {threshold:.1});
+els.forEach(el=>ro.observe(el));
+
+/* sticky bar */
+const stickyBar = document.getElementById('stickyBar');
+let barShown = false;
+window.addEventListener('scroll', () => {
+  if (window.scrollY > 560 && !barShown) { stickyBar.classList.add('show'); barShown = true; }
+  if (window.scrollY < 300 && barShown) { stickyBar.classList.remove('show'); barShown = false; }
+});
+</script>
+</body>
+</html>
